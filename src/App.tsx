@@ -291,8 +291,8 @@ export default function App() {
         className="flex-1 mx-auto w-full max-w-5xl px-3 sm:px-6 pt-4 pb-20 md:pb-8 min-w-0"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* Left Column: Winamp Player + Favorites Quick Access */}
-          <div className="lg:col-span-5 space-y-4 min-w-0">
+          {/* Sticky Compact Player (pinned below top bar on mobile across Sintonizador & Favoritos) */}
+          <div className="sticky top-14 z-20 -mx-3 px-3 pt-1 pb-2 bg-zinc-100/95 backdrop-blur-md dark:bg-[#0d0f13]/95 sm:-mx-6 sm:px-6 lg:static lg:z-auto lg:m-0 lg:p-0 lg:bg-transparent lg:dark:bg-transparent lg:backdrop-blur-none lg:col-span-5 lg:col-start-1 lg:row-start-1 min-w-0">
             <WinampDeck
               station={player.currentStation}
               status={player.status}
@@ -320,20 +320,29 @@ export default function App() {
               onSleepChange={player.setSleepTimer}
               onDataSaverModeChange={handleDataSaverModeChange}
             />
-
-            <div className={activeView === 'favorites' ? 'block' : 'hidden lg:block'}>
-              <FavoritesRack
-                favorites={favoriteStations}
-                currentStationId={player.currentStation?.id ?? null}
-                status={player.status}
-                onSelectStation={player.playStation}
-                onRemoveFavorite={handleToggleFavorite}
-              />
-            </div>
           </div>
 
-          {/* Right Column: Station Tuner */}
-          <div className={`lg:col-span-7 min-w-0 ${activeView === 'favorites' ? 'hidden lg:block' : 'block'}`}>
+          {/* Favorites Quick Access */}
+          <div
+            className={`lg:col-span-5 lg:col-start-1 lg:row-start-2 min-w-0 ${
+              activeView === 'favorites' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <FavoritesRack
+              favorites={favoriteStations}
+              currentStationId={player.currentStation?.id ?? null}
+              status={player.status}
+              onSelectStation={player.playStation}
+              onRemoveFavorite={handleToggleFavorite}
+            />
+          </div>
+
+          {/* Station Tuner */}
+          <div
+            className={`lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 min-w-0 ${
+              activeView === 'favorites' ? 'hidden lg:block' : 'block'
+            }`}
+          >
             <StationTuner
               stations={filteredStations}
               favoriteIds={favoriteSet}

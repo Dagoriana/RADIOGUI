@@ -33,6 +33,7 @@ jobs:
           npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap add android
           npx cap sync android
+          cp android-native/*.java android/app/src/main/java/ar/radioguillote/app/
           node -e '
             const fs = require("fs");
             const manifestPath = "android/app/src/main/AndroidManifest.xml";
@@ -41,11 +42,19 @@ jobs:
               "<uses-permission android:name=\"android.permission.INTERNET\" />",
               "<uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
               "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />",
+              "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK\" />",
+              "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
               "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />"
             ].filter(p => !xml.includes(p)).join("\n    ");
             if (perms) xml = xml.replace("<application", perms + "\n\n    <application");
             if (!xml.includes("usesCleartextTraffic")) {
               xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
+            }
+            if (!xml.includes("RadioMediaService")) {
+              xml = xml.replace(
+                "</application>",
+                "    <service\n            android:name=\".RadioMediaService\"\n            android:exported=\"false\"\n            android:foregroundServiceType=\"mediaPlayback\" />\n    </application>"
+              );
             }
             fs.writeFileSync(manifestPath, xml);
           '

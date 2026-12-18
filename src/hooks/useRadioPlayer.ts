@@ -7,6 +7,17 @@ const VOLUME_STORAGE_KEY = 'radiowin_volume_v1';
 const MAX_RECONNECT_ATTEMPTS = 5;
 const STALL_TIMEOUT_MS = 7000;
 
+interface RadioNativeMediaBridge {
+  updatePlayback: (title: string, subtitle: string, isPlaying: boolean) => void;
+  stopPlayback: () => void;
+}
+
+declare global {
+  interface Window {
+    RadioNativeMedia?: RadioNativeMediaBridge;
+  }
+}
+
 interface UseRadioPlayerOptions {
   stations: RadioStation[];
   sessionDataCapMB: number | null;
@@ -84,6 +95,13 @@ export function useRadioPlayer({
       ? station.lowDataUrl
       : station.streamUrl;
   }, []);
+
+  const pauseStreamKeepingSession = useCallback(() => {
+    clearRecoveryTimers();
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+  }, [clearRecoveryTimers]);
 
   const closeStreamSocket = useCallback(() => {
     clearRecoveryTimers();
@@ -308,13 +326,13 @@ export function useRadioPlayer({
       userWantsPlayRef.current = false;
       reconnectAttemptRef.current = 0;
       setReconnectAttempt(0);
-      closeStreamSocket();
+      pauseStreamKeepingSession();
       setStatus('paused');
       setErrorMessage(null);
     } else {
       playStation(currentStation);
     }
-  }, [closeStreamSocket, currentStation, playStation, stations, status]);
+  }, [currentStation, pauseStreamKeepingSession, playStation, stations, status]);
 
   const stop = useCallback(() => {
     userWantsPlayRef.current = false;
@@ -434,71 +452,117 @@ export function useRadioPlayer({
     return () => window.clearInterval(timer);
   }, [closeStreamSocket, currentStation, preferLowData, sessionDataCapMB, status]);
 
-  // Media Session API for Lock Screen & Notification Playback
+  // Media Session API + Native Android Notification/Lock-Screen Sync
   useEffect(() => {
+    const isActiveSession =
+      Boolean(currentStation) &&
+      (status === 'playing' || status === 'connecting' || status === 'paused');
+    const isPlayingOrConnecting = status === 'playing' || status === 'connecting';
+
+    if (typeof window !== 'undefined' && window.RadioNativeMedia) {
+      try {
+        if (currentStation && isActiveSession) {
+          window.RadioNativeMedia.updatePlayback(
+            currentStation.name,
+            `${currentStation.frequency} · ${currentStation.city}`,
+            isPlayingOrConnecting,
+          );
+        } else {
+          window.RadioNativeMedia.stopPlayback();
+        }
+      } catch {
+        // ignore native bridge error
+      }
+    }
+
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
 
     if (currentStation) {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
       navigator.mediaSession.metadata = new MediaMetadata({
         title: currentStation.name,
         artist: `${currentStation.frequency} · ${currentStation.city}`,
         album: 'RADIOGUI LLOTE · En Vivo',
         artwork: [
-          {src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png'},
-          {src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png'},
+          {
+            src: origin ? `${origin}/pwa-192x192.png` : '/pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+          },
+          {
+            src: origin ? `${origin}/pwa-512x512.png` : '/pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+          },
         ],
       });
     }
 
-    navigator.mediaSession.playbackState =
-      status === 'playing' || status === 'connecting'
-        ? 'playing'
-        : status === 'paused'
-          ? 'paused'
-          : 'none';
+    navigator.mediaSession.playbackState = isPlayingOrConnecting
+      ? 'playing'
+      : status === 'paused'
+        ? 'paused'
+        : 'none';
   }, [currentStation, status]);
 
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const handlePlayAction = () => {
+      if (currentStation) playStation(currentStation);
+      else if (stations.length > 0) playStation(stations[0]);
+    };
 
+    const handlePauseAction = () => {
+      userWantsPlayRef.current = false;
+      reconnectAttemptRef.current = 0;
+      setReconnectAttempt(0);
+      pauseStreamKeepingSession();
+      setStatus('paused');
+      setErrorMessage(null);
+    };
+
+    const onNativeMediaAction = (event: Event) => {
+      const action = (event as CustomEvent<{action?: string}>).detail?.action;
+      if (action === 'play') handlePlayAction();
+      else if (action === 'pause') handlePauseAction();
+      else if (action === 'stop') stop();
+      else if (action === 'prev') playPrev();
+      else if (action === 'next') playNext();
+    };
+
+    window.addEventListener('radiogui-media-action', onNativeMediaAction);
+
+    const hasMediaSession = typeof navigator !== 'undefined' && 'mediaSession' in navigator;
     const handlers: Array<[MediaSessionAction, MediaSessionActionHandler | null]> = [
-      [
-        'play',
-        () => {
-          if (currentStation) playStation(currentStation);
-        },
-      ],
-      [
-        'pause',
-        () => {
-          userWantsPlayRef.current = false;
-          closeStreamSocket();
-          setStatus('paused');
-        },
-      ],
+      ['play', handlePlayAction],
+      ['pause', handlePauseAction],
       ['stop', stop],
       ['previoustrack', playPrev],
       ['nexttrack', playNext],
     ];
 
-    for (const [action, handler] of handlers) {
-      try {
-        navigator.mediaSession.setActionHandler(action, handler);
-      } catch {
-        // unsupported
+    if (hasMediaSession) {
+      for (const [action, handler] of handlers) {
+        try {
+          navigator.mediaSession.setActionHandler(action, handler);
+        } catch {
+          // unsupported
+        }
       }
     }
 
     return () => {
-      for (const [action] of handlers) {
-        try {
-          navigator.mediaSession.setActionHandler(action, null);
-        } catch {
-          // ignore
+      window.removeEventListener('radiogui-media-action', onNativeMediaAction);
+      if (hasMediaSession) {
+        for (const [action] of handlers) {
+          try {
+            navigator.mediaSession.setActionHandler(action, null);
+          } catch {
+            // ignore
+          }
         }
       }
     };
-  }, [closeStreamSocket, currentStation, playNext, playPrev, playStation, stop]);
+  }, [currentStation, pauseStreamKeepingSession, playNext, playPrev, playStation, stations, stop]);
 
   return {
     currentStation,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {
   AlertCircle,
   Clock,
@@ -6,6 +6,7 @@ import {
   Play,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   Square,
   Star,
   Volume2,
@@ -79,6 +80,8 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
   onSleepChange,
   onDataSaverModeChange,
 }) => {
+  const [showOptions, setShowOptions] = useState(false);
+
   const isPlaying = status === 'playing';
   const isConnecting = status === 'connecting';
 
@@ -107,10 +110,10 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
   return (
     <section
       aria-label="Reproductor"
-      className="winamp-chassis rounded-2xl border border-zinc-300 bg-zinc-200/80 p-3.5 sm:p-4 dark:border-zinc-800 dark:bg-[#171a21] min-w-0"
+      className="winamp-chassis rounded-2xl border border-zinc-300 bg-zinc-200/95 p-2.5 sm:p-3.5 dark:border-zinc-800 dark:bg-[#171a21]/95 shadow-md lg:shadow-none min-w-0"
     >
-      {/* Recessed Winamp LCD Display */}
-      <div className="winamp-lcd rounded-xl border border-zinc-800 p-3 text-zinc-100 min-w-0">
+      {/* Compact Recessed Winamp LCD Display */}
+      <div className="winamp-lcd rounded-xl border border-zinc-800 px-3 py-2 sm:p-3 text-zinc-100 min-w-0">
         <div className="flex items-center justify-between gap-2.5 min-w-0">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-lcd">
@@ -140,16 +143,16 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
               )}
             </div>
 
-            <h2 className="mt-1 font-display text-base sm:text-lg font-semibold text-white truncate">
+            <h2 className="mt-0.5 font-display text-sm sm:text-base font-semibold text-white truncate">
               {station ? station.name : 'Elegí una emisora'}
             </h2>
 
-            <p className="mt-0.5 text-xs text-zinc-400 truncate">
+            <p className="text-[11px] sm:text-xs text-zinc-400 truncate">
               {station ? `${station.frequency} · ${station.city}` : 'Argentina en vivo'}
             </p>
           </div>
 
-          <div className="hidden xs:block sm:block shrink-0">
+          <div className="hidden sm:block shrink-0">
             <SpectrumVisualizer
               status={status}
               disabled={isDataSaverActive}
@@ -158,12 +161,12 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
           </div>
         </div>
 
-        <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-lcd text-zinc-400">
+        <div className="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] font-lcd text-zinc-400">
           <span className="truncate">
             <span className="text-sky-400">{station ? `${effectiveBitrate}k` : '--'}</span>
             {' '}
             {effectiveCodec}
-            {station ? ` (~${mbPerHour} MB/h)` : ''}
+            <span className="hidden sm:inline">{station ? ` (~${mbPerHour} MB/h)` : ''}</span>
           </span>
           <span className="shrink-0 flex items-center gap-2">
             {(isPlaying || isConnecting) && bufferSeconds > 0 && (
@@ -180,25 +183,25 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
       {errorMessage && (
         <div
           role="status"
-          className={`mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`mt-2 flex items-start gap-2 rounded-xl border px-2.5 py-1.5 text-xs ${
             status === 'connecting'
               ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
               : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
           }`}
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span className="leading-snug">{errorMessage}</span>
         </div>
       )}
 
       {/* Compact Single-Row Transport Controls */}
-      <div className="mt-3 flex items-center justify-between gap-1.5">
+      <div className="mt-2 flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onPrev}
             aria-label="Emisora anterior"
-            className="winamp-btn flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+            className="winamp-btn flex items-center justify-center min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] rounded-xl border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
           >
             <SkipBack className="w-4 h-4" />
           </button>
@@ -207,7 +210,7 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
             type="button"
             onClick={onTogglePlayPause}
             aria-label={isPlaying || isConnecting ? 'Pausar' : 'Reproducir'}
-            className="winamp-btn flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 whitespace-nowrap shrink-0"
+            className="winamp-btn flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs sm:text-sm hover:bg-sky-400 whitespace-nowrap shrink-0"
           >
             {isPlaying || isConnecting ? (
               <>
@@ -226,7 +229,7 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
             type="button"
             onClick={onStop}
             aria-label="Detener"
-            className="winamp-btn flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+            className="winamp-btn flex items-center justify-center min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] rounded-xl border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
           >
             <Square className="w-3.5 h-3.5 fill-current" />
           </button>
@@ -235,30 +238,48 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
             type="button"
             onClick={onNext}
             aria-label="Emisora siguiente"
-            className="winamp-btn flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+            className="winamp-btn flex items-center justify-center min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] rounded-xl border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
           >
             <SkipForward className="w-4 h-4" />
           </button>
         </div>
 
-        {station && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {station && (
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(station.id)}
+              aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+              className={`winamp-btn flex items-center justify-center min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] rounded-xl border shrink-0 ${
+                isFavorite
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-500'
+                  : 'border-zinc-300 bg-white text-zinc-500 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
+              }`}
+            >
+              <Star className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => onToggleFavorite(station.id)}
-            aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-            className={`winamp-btn flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border shrink-0 ${
-              isFavorite
-                ? 'border-amber-500/40 bg-amber-500/15 text-amber-500'
-                : 'border-zinc-300 bg-white text-zinc-500 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
+            onClick={() => setShowOptions((prev) => !prev)}
+            aria-expanded={showOptions}
+            aria-label="Volumen, temporizador y ahorro de datos"
+            title="Opciones de audio y datos"
+            className={`lg:hidden winamp-btn flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border shrink-0 ${
+              showOptions
+                ? 'border-sky-500/50 bg-sky-500/15 text-sky-600 dark:text-sky-400'
+                : 'border-zinc-300 bg-white text-zinc-600 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
             }`}
           >
-            <Star className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+            <SlidersHorizontal className="w-4 h-4" />
           </button>
-        )}
+        </div>
       </div>
 
-      {/* Minimal Volume + Sleep Timer */}
-      <div className="mt-3 pt-2.5 border-t border-zinc-300/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+      {/* Volume + Sleep Timer + Data Saver (compact collapsible drawer on mobile, always open on desktop) */}
+      <div className={showOptions ? 'block' : 'hidden lg:block'}>
+        <div className="mt-2.5 pt-2.5 border-t border-zinc-300/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 flex-1 min-w-[140px]">
           <button
             type="button"
@@ -353,6 +374,7 @@ export const WinampDeck: React.FC<WinampDeckProps> = ({
             </button>
           ))}
         </div>
+      </div>
       </div>
     </section>
   );

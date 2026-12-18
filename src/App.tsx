@@ -13,7 +13,6 @@ import {fetchArgentineDirectory, readCachedDirectory, runAutomaticCacheHygiene} 
 type ActiveView = 'tuner' | 'favorites';
 
 const FAVORITES_KEY = 'radiowin_favorites_v1';
-const CUSTOM_STATIONS_KEY = 'radiowin_custom_stations_v1';
 const DATA_MODE_KEY = 'radiowin_data_mode_v1';
 const THEME_KEY = 'radiowin_theme_v1';
 
@@ -89,27 +88,6 @@ export default function App() {
     }
   }, [favoriteIds]);
 
-  const [customStations, setCustomStations] = useState<RadioStation[]>(() => {
-    try {
-      const saved = localStorage.getItem(CUSTOM_STATIONS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return [];
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(CUSTOM_STATIONS_KEY, JSON.stringify(customStations));
-    } catch {
-      // ignore
-    }
-  }, [customStations]);
-
   // Mobile Data Saver Mode ('auto-wifi' disables automatically when WiFi is active)
   const [dataSaverMode, setDataSaverMode] = useState<DataSaverMode>(() => {
     try {
@@ -176,12 +154,12 @@ export default function App() {
 
   const allStations = useMemo(() => {
     const map = new Map<string, RadioStation>();
-    for (const s of [...customStations, ...ARGENTINE_STATIONS, ...directoryStations]) {
+    for (const s of [...ARGENTINE_STATIONS, ...directoryStations]) {
       const urlKey = s.streamUrl.toLowerCase();
       if (!map.has(urlKey)) map.set(urlKey, s);
     }
     return Array.from(map.values());
-  }, [customStations, directoryStations]);
+  }, [directoryStations]);
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
@@ -229,30 +207,6 @@ export default function App() {
       prev.includes(id) ? prev.filter((item) => item !== id) : [id, ...prev],
     );
   }, []);
-
-  const handleAddCustomStation = useCallback(
-    (stationInput: Omit<RadioStation, 'id'>) => {
-      const newStation: RadioStation = {
-        ...stationInput,
-        id: `custom-${Date.now()}`,
-      };
-      setCustomStations((prev) => [newStation, ...prev]);
-      setFavoriteIds((prev) => [newStation.id, ...prev]);
-      player.playStation(newStation);
-    },
-    [player],
-  );
-
-  const handleRemoveCustomStation = useCallback(
-    (id: string) => {
-      setCustomStations((prev) => prev.filter((item) => item.id !== id));
-      setFavoriteIds((prev) => prev.filter((item) => item !== id));
-      if (player.currentStation?.id === id) {
-        player.stop();
-      }
-    },
-    [player],
-  );
 
   const handleNavClick = (view: ActiveView) => {
     setActiveView(view);
@@ -383,8 +337,6 @@ export default function App() {
               onCategoryChange={setActiveCategory}
               onSelectStation={player.playStation}
               onToggleFavorite={handleToggleFavorite}
-              onAddCustomStation={handleAddCustomStation}
-              onRemoveCustomStation={handleRemoveCustomStation}
             />
           </div>
         </div>

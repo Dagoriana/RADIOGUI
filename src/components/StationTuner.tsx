@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
-import {Plus, Search, Star, Trash2, Volume2, X} from 'lucide-react';
+import React from 'react';
+import {Search, Star, Volume2, X} from 'lucide-react';
 import {PlaybackStatus, RadioStation, StationCategory} from '../types/radio';
 
 interface StationTunerProps {
@@ -14,8 +14,6 @@ interface StationTunerProps {
   onCategoryChange: (cat: StationCategory) => void;
   onSelectStation: (station: RadioStation) => void;
   onToggleFavorite: (id: string) => void;
-  onAddCustomStation: (station: Omit<RadioStation, 'id'>) => void;
-  onRemoveCustomStation: (id: string) => void;
 }
 
 const CATEGORIES: Array<{id: StationCategory; label: string}> = [
@@ -40,48 +38,7 @@ export const StationTuner: React.FC<StationTunerProps> = ({
   onCategoryChange,
   onSelectStation,
   onToggleFavorite,
-  onAddCustomStation,
-  onRemoveCustomStation,
 }) => {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [customName, setCustomName] = useState('');
-  const [customFreq, setCustomFreq] = useState('');
-  const [customUrl, setCustomUrl] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const handleAddSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = customName.trim();
-    const trimmedUrl = customUrl.trim();
-    if (!trimmedName || !trimmedUrl) {
-      setFormError('Ingresá el nombre y la URL del stream.');
-      return;
-    }
-    if (!/^https?:\/\/.+/i.test(trimmedUrl)) {
-      setFormError('La URL debe empezar con https:// o http://.');
-      return;
-    }
-
-    onAddCustomStation({
-      name: trimmedName,
-      frequency: customFreq.trim() || 'Stream',
-      city: 'Personalizada',
-      province: 'Argentina',
-      genre: 'Personalizada',
-      category: 'musica',
-      streamUrl: trimmedUrl,
-      bitrate: 64,
-      codec: trimmedUrl.toLowerCase().includes('aac') ? 'AAC+' : 'MP3',
-      isCustom: true,
-    });
-
-    setCustomName('');
-    setCustomFreq('');
-    setCustomUrl('');
-    setFormError(null);
-    setShowAddForm(false);
-  };
-
   return (
     <section
       aria-label="Lista de emisoras"
@@ -96,69 +53,7 @@ export const StationTuner: React.FC<StationTunerProps> = ({
             {stations.length} radios{dataSaverActive ? ' · Ahorro ≤ 64k' : ''}
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowAddForm((prev) => !prev)}
-          className="winamp-btn inline-flex items-center gap-1 rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 min-h-[40px] shrink-0 whitespace-nowrap"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>URL</span>
-        </button>
       </div>
-
-      {showAddForm && (
-        <form
-          onSubmit={handleAddSubmit}
-          className="mt-3 rounded-xl border border-zinc-300 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900 space-y-2.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-              Agregar stream personalizado
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              aria-label="Cerrar"
-              className="p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input
-              type="text"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-              placeholder="Nombre de la radio"
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-            <input
-              type="text"
-              value={customFreq}
-              onChange={(e) => setCustomFreq(e.target.value)}
-              placeholder="Frecuencia (ej. 95.9 FM)"
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="url"
-              value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              placeholder="https://servidor.com/stream.aac"
-              className="flex-1 min-w-0 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs font-lcd text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-            <button
-              type="submit"
-              className="winamp-btn rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 min-h-[38px] shrink-0"
-            >
-              Guardar
-            </button>
-          </div>
-          {formError && <p className="text-xs text-rose-500">{formError}</p>}
-        </form>
-      )}
 
       {/* Search + Wrapped Category Filter (Zero horizontal scroll!) */}
       <div className="mt-3 space-y-2.5">
@@ -275,32 +170,18 @@ export const StationTuner: React.FC<StationTunerProps> = ({
                     </span>
                   </button>
 
-                  <div className="flex items-center shrink-0">
-                    {station.isCustom && (
-                      <button
-                        type="button"
-                        onClick={() => onRemoveCustomStation(station.id)}
-                        aria-label={`Eliminar radio personalizada ${station.name}`}
-                        title="Eliminar radio personalizada"
-                        className="flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-zinc-400 hover:text-rose-500 transition-colors shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => onToggleFavorite(station.id)}
-                      aria-label={isFav ? `Quitar ${station.name}` : `Guardar ${station.name}`}
-                      className={`flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg shrink-0 ${
-                        isFav
-                          ? 'text-amber-500'
-                          : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200'
-                      }`}
-                    >
-                      <Star className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(station.id)}
+                    aria-label={isFav ? `Quitar ${station.name}` : `Guardar ${station.name}`}
+                    className={`flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg shrink-0 ${
+                      isFav
+                        ? 'text-amber-500'
+                        : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200'
+                    }`}
+                  >
+                    <Star className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
+                  </button>
                 </li>
               );
             })}

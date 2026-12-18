@@ -20,7 +20,6 @@ export interface RadioStation {
   fallbackUrl?: string;
   bitrate: number; // kbps
   codec: 'AAC+' | 'AAC' | 'MP3' | 'OGG';
-  isCustom?: boolean;
   isFromDirectory?: boolean;
 }
 

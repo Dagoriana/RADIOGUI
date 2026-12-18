@@ -175,6 +175,7 @@ export default function App() {
 
   const filteredStations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const qCompact = q.replace(/\s+/g, '');
     return allStations.filter((station) => {
       if (activeCategory === 'favoritas' && !favoriteSet.has(station.id)) return false;
       if (activeCategory === 'bajo-consumo' && station.bitrate > 64) return false;
@@ -187,9 +188,17 @@ export default function App() {
         return false;
       }
       if (!q) return true;
+      const freqLower = station.frequency.toLowerCase();
+      const freqCompact = freqLower.replace(/\s+/g, '');
+      const freqBandFirst = freqLower
+        .replace(/([\d.]+)\s*(am|fm)/gi, '$2$1')
+        .replace(/\s+/g, '');
       return (
         station.name.toLowerCase().includes(q) ||
-        station.frequency.toLowerCase().includes(q) ||
+        station.name.toLowerCase().replace(/\s+/g, '').includes(qCompact) ||
+        freqLower.includes(q) ||
+        freqCompact.includes(qCompact) ||
+        freqBandFirst.includes(qCompact) ||
         station.city.toLowerCase().includes(q) ||
         station.province.toLowerCase().includes(q)
       );
